@@ -1,0 +1,21 @@
+# ASP.NET
+bin/
+obj/
+
+# Vue
+node_modules/
+dist/
+
+# IDE
+.vs/
+.vscode/
+
+# Env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config
+appsettings.Development.json
