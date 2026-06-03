@@ -23,6 +23,10 @@ public partial class Operacion
 
     public string? Observaciones { get; set; }
 
+    public string Turno { get; set; } = null!;
+
+    public string Estado { get; set; } = null!;
+
     public virtual Bodega IdBodegaNavigation { get; set; } = null!;
 
     public virtual Formulario IdFormularioNavigation { get; set; } = null!;

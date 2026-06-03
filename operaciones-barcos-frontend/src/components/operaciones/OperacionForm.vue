@@ -10,16 +10,22 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  loading: {
+  index: {
+    type: Number,
+    required: true,
+  },
+  removable: {
     type: Boolean,
     default: false,
   },
 })
 
-const emit = defineEmits(['submit'])
+const emit = defineEmits(['update', 'remove'])
 const touched = ref(false)
 
 const form = reactive({
+  turno: '',
+  estado: 'En Progreso',
   idBodega: '',
   idTipoOperacion: '',
   tonelaje: '',
@@ -30,48 +36,99 @@ const bodegaSeleccionada = computed(() =>
   props.nave.bodegas?.find((bodega) => bodega.idBodega === Number(form.idBodega)),
 )
 
-const formInvalid = computed(
-  () => !Number(form.idBodega) || !Number(form.idTipoOperacion) || Number(form.tonelaje) <= 0,
+const valid = computed(
+  () =>
+    Boolean(form.turno.trim()) &&
+    Boolean(form.estado) &&
+    Boolean(Number(form.idBodega)) &&
+    Boolean(Number(form.idTipoOperacion)) &&
+    Number(form.tonelaje) > 0,
 )
 
-function submitForm() {
-  touched.value = true
-
-  if (formInvalid.value || props.loading) return
-
-  emit('submit', {
+function buildPayload() {
+  return {
+    turno: form.turno.trim(),
+    estado: form.estado,
     idBodega: Number(form.idBodega),
     idTipoOperacion: Number(form.idTipoOperacion),
     tonelaje: Number(form.tonelaje),
     observaciones: form.observaciones.trim() || null,
-  })
+    valid: valid.value,
+  }
 }
+
+function updateForm() {
+  emit('update', buildPayload())
+}
+
+function touchAndUpdate() {
+  touched.value = true
+  updateForm()
+}
+
+defineExpose({
+  touchAndUpdate,
+})
 </script>
 
 <template>
-  <form
-    class="animate-fade-up mt-8 rounded-[2rem] border border-white/10 bg-white/8 p-5 shadow-2xl shadow-sky-950/30 backdrop-blur-xl sm:p-7"
-    @submit.prevent="submitForm"
+  <section
+    class="animate-fade-up rounded-[2rem] border border-white/10 bg-white/8 p-5 shadow-2xl shadow-sky-950/30 backdrop-blur-xl sm:p-7"
   >
     <div class="flex flex-col gap-2 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h2 class="text-xl font-semibold text-white">Datos de la operacion</h2>
+        <h2 class="text-xl font-semibold text-white">Operacion {{ index + 1 }}</h2>
         <p class="mt-1 text-sm text-slate-300">
           Nave {{ nave.nViaje }} - {{ nave.nombre || 'Sin nombre' }}
         </p>
       </div>
 
-      <span class="rounded-full bg-cyan-300/15 px-4 py-2 text-sm font-semibold text-cyan-100">
-        {{ nave.bodegas?.length ?? 0 }} bodegas
-      </span>
+      <button
+        class="rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-white transition duration-300 hover:border-red-200 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        :disabled="!removable"
+        @click="$emit('remove')"
+      >
+        Quitar
+      </button>
     </div>
 
     <div class="mt-6 grid gap-5 md:grid-cols-2">
+      <label class="block">
+        <span class="mb-2 block text-sm font-medium text-slate-100">Turno</span>
+        <input
+          v-model="form.turno"
+          class="h-12 w-full rounded-full border border-white/15 bg-slate-950/45 px-5 text-white outline-none transition duration-300 placeholder:text-slate-400 focus:border-cyan-300 focus:bg-slate-950/65 focus:ring-4 focus:ring-cyan-300/15"
+          type="text"
+          placeholder="Ej: Dia, Noche, Turno A"
+          @input="updateForm"
+          @blur="touched = true"
+        />
+        <span v-if="touched && !form.turno.trim()" class="mt-2 block text-sm text-cyan-100">
+          El turno es obligatorio.
+        </span>
+      </label>
+
+      <label class="block">
+        <span class="mb-2 block text-sm font-medium text-slate-100">Estado</span>
+        <select
+          v-model="form.estado"
+          class="h-12 w-full rounded-full border border-white/15 bg-slate-950/45 px-5 text-white outline-none transition duration-300 focus:border-cyan-300 focus:bg-slate-950/65 focus:ring-4 focus:ring-cyan-300/15"
+          @change="updateForm"
+          @blur="touched = true"
+        >
+          <option class="bg-slate-950" value="En Progreso">En Progreso</option>
+          <option class="bg-slate-950" value="Terminado">Terminado</option>
+        </select>
+      </label>
+
       <label class="block">
         <span class="mb-2 block text-sm font-medium text-slate-100">Tipo de operacion</span>
         <select
           v-model="form.idTipoOperacion"
           class="h-12 w-full rounded-full border border-white/15 bg-slate-950/45 px-5 text-white outline-none transition duration-300 focus:border-cyan-300 focus:bg-slate-950/65 focus:ring-4 focus:ring-cyan-300/15"
+          @change="updateForm"
+          @blur="touched = true"
         >
           <option class="bg-slate-950" value="">Seleccionar tipo</option>
           <option
@@ -93,6 +150,8 @@ function submitForm() {
         <select
           v-model="form.idBodega"
           class="h-12 w-full rounded-full border border-white/15 bg-slate-950/45 px-5 text-white outline-none transition duration-300 focus:border-cyan-300 focus:bg-slate-950/65 focus:ring-4 focus:ring-cyan-300/15"
+          @change="updateForm"
+          @blur="touched = true"
         >
           <option class="bg-slate-950" value="">Seleccionar bodega</option>
           <option
@@ -118,6 +177,8 @@ function submitForm() {
           min="0"
           step="0.01"
           placeholder="0"
+          @input="updateForm"
+          @blur="touched = true"
         />
         <span v-if="touched && Number(form.tonelaje) <= 0" class="mt-2 block text-sm text-cyan-100">
           El tonelaje debe ser mayor a 0.
@@ -139,20 +200,8 @@ function submitForm() {
         v-model="form.observaciones"
         class="min-h-32 w-full resize-y rounded-[1.5rem] border border-white/15 bg-slate-950/45 px-5 py-4 text-white outline-none transition duration-300 placeholder:text-slate-400 focus:border-cyan-300 focus:bg-slate-950/65 focus:ring-4 focus:ring-cyan-300/15"
         placeholder="Detalle opcional de la operacion"
+        @input="updateForm"
       ></textarea>
     </label>
-
-    <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-      <slot name="secondary-action" />
-
-      <button
-        class="flex h-12 items-center justify-center rounded-full bg-cyan-300 px-7 text-sm font-bold text-slate-950 transition duration-300 hover:-translate-y-0.5 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-        type="submit"
-        :disabled="loading"
-      >
-        <span v-if="loading" class="h-5 w-5 animate-spin rounded-full border-2 border-slate-950/25 border-t-slate-950"></span>
-        <span v-else>Agregar operacion</span>
-      </button>
-    </div>
-  </form>
+  </section>
 </template>

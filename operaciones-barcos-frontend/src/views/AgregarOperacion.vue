@@ -11,20 +11,27 @@ const router = useRouter()
 const auth = useAuthStore()
 const nave = ref(null)
 const tiposOperacion = ref([])
+const operaciones = ref([createOperacionDraft()])
+const formRefs = ref([])
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 const success = ref('')
 
 const idNave = computed(() => Number(route.params.idNave))
+const operacionesValidas = computed(() => operaciones.value.every((operacion) => operacion.valid))
 
-const props = defineProps({
-    nave: {
-        type: Object,
-        required: true
-    }
-    
-})
+function createOperacionDraft() {
+  return {
+    turno: '',
+    estado: 'En Progreso',
+    idBodega: 0,
+    idTipoOperacion: 0,
+    tonelaje: 0,
+    observaciones: null,
+    valid: false,
+  }
+}
 
 function authHeaders() {
   return {
@@ -74,51 +81,58 @@ async function loadData() {
   }
 }
 
-async function submitOperacion(payload) {
-  saving.value = true
+function updateOperacion(index, payload) {
+  operaciones.value[index] = payload
+}
+
+function addOperacion() {
+  operaciones.value.push(createOperacionDraft())
+}
+
+function removeOperacion(index) {
+  if (operaciones.value.length === 1) return
+
+  operaciones.value.splice(index, 1)
+}
+
+async function submitOperaciones() {
   error.value = ''
   success.value = ''
+  formRefs.value.forEach((formRef) => formRef?.touchAndUpdate())
+
+  if (!operacionesValidas.value || saving.value) {
+    error.value = 'Revisa todas las operaciones antes de enviar.'
+    return
+  }
+
+  saving.value = true
 
   try {
-    const formularioResponse = await fetch(`${API_BASE_URL}/api/Formulario`, {
+    const response = await fetch(`${API_BASE_URL}/api/Operacion/lote`, {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({
         idNave: idNave.value,
         idUsuario: auth.user?.idUsuario ?? null,
-        observaciones: payload.observaciones,
-        estado: 'Abierto',
-      }),
-    })
-
-    if (await handleUnauthorized(formularioResponse)) return
-
-    if (!formularioResponse.ok) {
-      error.value = await readError(formularioResponse, 'No se pudo crear el formulario de la operacion.')
-      return
-    }
-
-    const formulario = await formularioResponse.json()
-
-    const response = await fetch(`${API_BASE_URL}/api/Operacion`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({
-        ...payload,
-        idFormulario: formulario.idFormulario,
-        idNave: idNave.value,
-        idUsuario: auth.user?.idUsuario ?? null,
+        operaciones: operaciones.value.map((operacion) => ({
+          idBodega: operacion.idBodega,
+          idTipoOperacion: operacion.idTipoOperacion,
+          tonelaje: operacion.tonelaje,
+          observaciones: operacion.observaciones,
+          turno: operacion.turno,
+          estado: operacion.estado,
+        })),
       }),
     })
 
     if (await handleUnauthorized(response)) return
 
     if (!response.ok) {
-      error.value = await readError(response, 'No se pudo guardar la operacion.')
+      error.value = await readError(response, 'No se pudieron guardar las operaciones.')
       return
     }
 
-    success.value = 'Operacion guardada correctamente.'
+    success.value = 'Operaciones enviadas correctamente.'
     router.push({ name: 'menu' })
   } catch {
     error.value = 'No hay conexion con el servidor.'
@@ -144,7 +158,7 @@ onMounted(loadData)
     <PageHeader
       eyebrow="Nueva operacion"
       :title="`Agregar operacion de nave: ${nave?.nViaje ?? ''}`"
-      subtitle="Registra carga o descarga para una bodega de la nave seleccionada."
+      subtitle="Registra una o varias operaciones antes de enviarlas."
     >
       <template #actions>
         <button
@@ -172,26 +186,56 @@ onMounted(loadData)
       Esta nave no tiene bodegas disponibles para registrar operaciones.
     </p>
 
-    <OperacionForm
-      v-else-if="nave"
-      :nave="nave"
-      :tipos-operacion="tiposOperacion"
-      :loading="saving"
-      @submit="submitOperacion"
-    >
-      <template #secondary-action>
+    <div v-else-if="nave" class="mt-8 space-y-5">
+      <OperacionForm
+        v-for="(_, index) in operaciones"
+        :key="index"
+        :ref="(el) => (formRefs[index] = el)"
+        :nave="nave"
+        :tipos-operacion="tiposOperacion"
+        :index="index"
+        :removable="operaciones.length > 1"
+        @update="updateOperacion(index, $event)"
+        @remove="removeOperacion(index)"
+      />
+
+      <p v-if="error" class="rounded-3xl border border-red-200/20 bg-red-500/15 px-5 py-4 text-sm text-red-50">
+        {{ error }}
+      </p>
+
+      <p v-if="success" class="rounded-3xl border border-cyan-200/20 bg-cyan-300/15 px-5 py-4 text-sm text-cyan-50">
+        {{ success }}
+      </p>
+
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <button
           class="h-12 rounded-full border border-white/15 px-6 text-sm font-bold text-white transition duration-300 hover:-translate-y-0.5 hover:border-cyan-200 hover:bg-white/10"
           type="button"
-          @click="router.push({ name: 'menu' })"
+          @click="addOperacion"
         >
-          Cancelar
+          Nueva Operacion
         </button>
-      </template>
-    </OperacionForm>
 
-    <p v-if="success" class="mt-6 rounded-3xl border border-cyan-200/20 bg-cyan-300/15 px-5 py-4 text-sm text-cyan-50">
-      {{ success }}
-    </p>
+        <div class="flex flex-col-reverse gap-3 sm:flex-row">
+          <button
+            class="h-12 rounded-full border border-white/15 px-6 text-sm font-bold text-white transition duration-300 hover:-translate-y-0.5 hover:border-cyan-200 hover:bg-white/10"
+            type="button"
+            @click="router.push({ name: 'menu' })"
+          >
+            Cancelar
+          </button>
+
+          <button
+            class="flex h-12 items-center justify-center rounded-full bg-cyan-300 px-7 text-sm font-bold text-slate-950 transition duration-300 hover:-translate-y-0.5 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+            type="button"
+            :disabled="saving"
+            @click="submitOperaciones"
+          >
+            <span v-if="saving" class="h-5 w-5 animate-spin rounded-full border-2 border-slate-950/25 border-t-slate-950"></span>
+            <span v-else>Enviar operaciones</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </AppPageShell>
 </template>

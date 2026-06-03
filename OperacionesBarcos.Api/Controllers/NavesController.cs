@@ -67,6 +67,7 @@ public class NavesController : ControllerBase
             TipoCarga = dto.TipoCarga,
             TonelajeMaximo = dto.TonelajeMaximo,
             Activo = dto.Activo,
+            Estado = dto.Activo ? "Activo" : "Viaje finalizado",
             FechaCreacion = DateTime.Now
         };
 
@@ -119,6 +120,7 @@ public class NavesController : ControllerBase
             TipoCarga = dto.TipoCarga,
             TonelajeMaximo = dto.Bodegas.Sum(bodega => bodega.CargaMaxima),
             Activo = dto.Activo,
+            Estado = dto.Activo ? "Activo" : "Viaje finalizado",
             FechaCreacion = DateTime.Now
         };
 

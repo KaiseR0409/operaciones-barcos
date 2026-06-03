@@ -23,6 +23,10 @@ function formatTonelaje(value) {
     maximumFractionDigits: 2,
   }).format(value ?? 0)
 }
+
+function estadoNave(nave) {
+  return nave.estado || (nave.activo ? 'Activo' : 'Viaje finalizado')
+}
 </script>
 
 <template>
@@ -52,7 +56,7 @@ function formatTonelaje(value) {
               class="rounded-full px-3 py-1 text-xs font-bold"
               :class="nave.activo ? 'bg-cyan-300/20 text-cyan-100' : 'bg-slate-400/15 text-slate-300'"
             >
-              {{ nave.activo ? 'Activa' : 'Inactiva' }}
+              {{ estadoNave(nave) }}
             </span>
           </td>
           <td class="px-5 py-4 text-slate-200">{{ formatDate(nave.fechaCreacion) }}</td>

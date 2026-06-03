@@ -106,6 +106,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.FechaCreacion)
                 .HasDefaultValueSql("(sysdatetime())")
                 .HasColumnName("fecha_creacion");
+            entity.Property(e => e.Estado)
+                .HasMaxLength(50)
+                .HasDefaultValue("Activo")
+                .HasColumnName("estado");
             entity.Property(e => e.Nombre)
                 .HasMaxLength(150)
                 .HasColumnName("nombre");
@@ -136,6 +140,13 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IdTipoOperacion).HasColumnName("id_tipo_operacion");
             entity.Property(e => e.IdUsuario).HasColumnName("id_usuario");
             entity.Property(e => e.Observaciones).HasColumnName("observaciones");
+            entity.Property(e => e.Turno)
+                .HasMaxLength(50)
+                .HasColumnName("turno");
+            entity.Property(e => e.Estado)
+                .HasMaxLength(50)
+                .HasDefaultValue("En Progreso")
+                .HasColumnName("estado");
             entity.Property(e => e.Tonelaje)
                 .HasColumnType("decimal(12, 2)")
                 .HasColumnName("tonelaje");

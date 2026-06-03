@@ -19,6 +19,8 @@ public partial class Nave
 
     public DateTime FechaCreacion { get; set; }
 
+    public string Estado { get; set; } = null!;
+
     public virtual ICollection<Bodega> Bodegas { get; set; } = new List<Bodega>();
 
     public virtual ICollection<Formulario> Formularios { get; set; } = new List<Formulario>();

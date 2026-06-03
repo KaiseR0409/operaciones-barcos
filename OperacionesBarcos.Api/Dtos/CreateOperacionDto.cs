@@ -23,4 +23,12 @@ public class CreateOperacionDto
     public int? IdUsuario { get; set; }
 
     public string? Observaciones { get; set; }
+
+    [Required(ErrorMessage = "El turno es obligatorio.")]
+    [StringLength(50, ErrorMessage = "El turno no puede superar los 50 caracteres.")]
+    public string Turno { get; set; } = null!;
+
+    [Required(ErrorMessage = "El estado es obligatorio.")]
+    [StringLength(50, ErrorMessage = "El estado no puede superar los 50 caracteres.")]
+    public string Estado { get; set; } = "En Progreso";
 }

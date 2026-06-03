@@ -57,8 +57,13 @@ function irAgregarOperacion(nave) {
   })
 }
 
-function irVerOperaciones() {
-  error.value = 'La pantalla para ver operaciones aun no esta disponible.'
+function irVerOperaciones(nave) {
+  router.push({
+    name: 'ver-operacion',
+    params: {
+      idNave: nave.idNave,
+    },
+  })
 }
 
 onMounted(loadNaves)
