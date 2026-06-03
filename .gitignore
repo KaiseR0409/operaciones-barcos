@@ -12,10 +12,8 @@ dist/
 
 # Env
 .env
+appsettings.Development.json
 
 # OS
 .DS_Store
 Thumbs.db
-
-# Config
-appsettings.Development.json
