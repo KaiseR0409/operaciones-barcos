@@ -4,9 +4,9 @@ using System.ComponentModel.DataAnnotations;
 
 public class CreateNaveDto
 {
-    [Required(ErrorMessage = "La patente es obligatoria.")]
-    [StringLength(50, ErrorMessage = "La patente no puede superar los 50 caracteres.")]
-    public string Patente { get; set; } = null!;
+    [Required(ErrorMessage = "El numero de viaje es obligatorio.")]
+    [StringLength(50, ErrorMessage = "El numero de viaje no puede superar los 50 caracteres.")]
+    public string NViaje { get; set; } = null!;
 
     [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres.")]
     public string? Nombre { get; set; }

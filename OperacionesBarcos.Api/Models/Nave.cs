@@ -7,7 +7,7 @@ public partial class Nave
 {
     public int IdNave { get; set; }
 
-    public string Patente { get; set; } = null!;
+    public string NViaje { get; set; } = null!;
 
     public string? Nombre { get; set; }
 

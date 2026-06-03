@@ -97,7 +97,7 @@ public partial class AppDbContext : DbContext
 
             entity.ToTable("nave");
 
-            entity.HasIndex(e => e.Patente, "UQ__naves__40228D084AA9CF08").IsUnique();
+            entity.HasIndex(e => e.NViaje, "UQ__naves__40228D084AA9CF08").IsUnique();
 
             entity.Property(e => e.IdNave).HasColumnName("id_nave");
             entity.Property(e => e.Activo)
@@ -109,9 +109,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Nombre)
                 .HasMaxLength(150)
                 .HasColumnName("nombre");
-            entity.Property(e => e.Patente)
+            entity.Property(e => e.NViaje)
                 .HasMaxLength(50)
-                .HasColumnName("patente");
+                .HasColumnName("n_viaje");
             entity.Property(e => e.TipoCarga)
                 .HasMaxLength(100)
                 .HasColumnName("tipo_carga");
