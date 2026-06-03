@@ -1,0 +1,6 @@
+@OperacionesBarcos.Api_HostAddress = http://localhost:5170
+
+GET {{OperacionesBarcos.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
