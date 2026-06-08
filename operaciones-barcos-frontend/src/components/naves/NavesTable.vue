@@ -27,6 +27,12 @@ function formatTonelaje(value) {
 function estadoNave(nave) {
   return nave.estado || (nave.activo ? 'Activo' : 'Viaje finalizado')
 }
+
+function estadoNaveClass(nave) {
+  return estadoNave(nave) === 'Viaje finalizado'
+    ? 'bg-red-400/15 text-red-100 ring-1 ring-red-300/20'
+    : 'bg-emerald-400/15 text-emerald-100 ring-1 ring-emerald-300/20'
+}
 </script>
 
 <template>
@@ -54,7 +60,7 @@ function estadoNave(nave) {
           <td class="px-5 py-4">
             <span
               class="rounded-full px-3 py-1 text-xs font-bold"
-              :class="nave.activo ? 'bg-cyan-300/20 text-cyan-100' : 'bg-slate-400/15 text-slate-300'"
+              :class="estadoNaveClass(nave)"
             >
               {{ estadoNave(nave) }}
             </span>

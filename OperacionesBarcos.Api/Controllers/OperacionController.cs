@@ -20,29 +20,132 @@ public class OperacionController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Operacion>>> GetOperaciones()
+    public async Task<ActionResult<IEnumerable<object>>> GetOperaciones()
     {
-        return await _context.Operacion
-            .Include(operacion => operacion.IdFormularioNavigation)
-            .Include(operacion => operacion.IdNaveNavigation)
-            .Include(operacion => operacion.IdBodegaNavigation)
-            .Include(operacion => operacion.IdTipoOperacionNavigation)
-            .Include(operacion => operacion.IdUsuarioNavigation)
+        var operaciones = await _context.Operacion
+            .Select(operacion => new
+            {
+                operacion.IdOperacion,
+                operacion.IdFormulario,
+                operacion.IdNave,
+                operacion.IdBodega,
+                operacion.IdTipoOperacion,
+                operacion.Tonelaje,
+                operacion.FechaOperacion,
+                operacion.IdUsuario,
+                operacion.Observaciones,
+                operacion.Turno,
+                operacion.Estado,
+                IdBodegaNavigation = new
+                {
+                    operacion.IdBodegaNavigation.IdBodega,
+                    operacion.IdBodegaNavigation.Nombre,
+                    operacion.IdBodegaNavigation.CargaMaxima,
+                    operacion.IdBodegaNavigation.CargaActual,
+                    operacion.IdBodegaNavigation.Activo
+                },
+                IdFormularioNavigation = new
+                {
+                    operacion.IdFormularioNavigation.IdFormulario,
+                    operacion.IdFormularioNavigation.Fecha,
+                    operacion.IdFormularioNavigation.Estado,
+                    operacion.IdFormularioNavigation.Observaciones
+                },
+                IdNaveNavigation = new
+                {
+                    operacion.IdNaveNavigation.IdNave,
+                    operacion.IdNaveNavigation.NViaje,
+                    operacion.IdNaveNavigation.Nombre,
+                    operacion.IdNaveNavigation.Estado,
+                    operacion.IdNaveNavigation.Activo
+                },
+                IdTipoOperacionNavigation = new
+                {
+                    operacion.IdTipoOperacionNavigation.IdTipoOperacion,
+                    operacion.IdTipoOperacionNavigation.Nombre,
+                    operacion.IdTipoOperacionNavigation.Descripcion
+                },
+                IdUsuarioNavigation = operacion.IdUsuarioNavigation == null
+                    ? null
+                    : new
+                    {
+                        operacion.IdUsuarioNavigation.IdUsuario,
+                        operacion.IdUsuarioNavigation.Email,
+                        operacion.IdUsuarioNavigation.Nombre,
+                        operacion.IdUsuarioNavigation.Activo
+                    }
+            })
             .ToListAsync();
+
+        return Ok(operaciones);
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Operacion>> GetOperacion(int id)
+    public async Task<ActionResult<object>> GetOperacion(int id)
     {
         if (id <= 0)
             return BadRequest("El id debe ser mayor a 0.");
 
-        var operacion = await _context.Operacion.FindAsync(id);
+        var operacion = await _context.Operacion
+            .Where(operacion => operacion.IdOperacion == id)
+            .Select(operacion => new
+            {
+                operacion.IdOperacion,
+                operacion.IdFormulario,
+                operacion.IdNave,
+                operacion.IdBodega,
+                operacion.IdTipoOperacion,
+                operacion.Tonelaje,
+                operacion.FechaOperacion,
+                operacion.IdUsuario,
+                operacion.Observaciones,
+                operacion.Turno,
+                operacion.Estado,
+                IdBodegaNavigation = new
+                {
+                    operacion.IdBodegaNavigation.IdBodega,
+                    operacion.IdBodegaNavigation.Nombre,
+                    operacion.IdBodegaNavigation.CargaMaxima,
+                    operacion.IdBodegaNavigation.CargaActual,
+                    operacion.IdBodegaNavigation.Activo
+                },
+                IdFormularioNavigation = new
+                {
+                    operacion.IdFormularioNavigation.IdFormulario,
+                    operacion.IdFormularioNavigation.Fecha,
+                    operacion.IdFormularioNavigation.Estado,
+                    operacion.IdFormularioNavigation.Observaciones
+                },
+                IdNaveNavigation = new
+                {
+                    operacion.IdNaveNavigation.IdNave,
+                    operacion.IdNaveNavigation.NViaje,
+                    operacion.IdNaveNavigation.Nombre,
+                    operacion.IdNaveNavigation.Estado,
+                    operacion.IdNaveNavigation.Activo
+                },
+                IdTipoOperacionNavigation = new
+                {
+                    operacion.IdTipoOperacionNavigation.IdTipoOperacion,
+                    operacion.IdTipoOperacionNavigation.Nombre,
+                    operacion.IdTipoOperacionNavigation.Descripcion
+                },
+                IdUsuarioNavigation = operacion.IdUsuarioNavigation == null
+                    ? null
+                    : new
+                    {
+                        operacion.IdUsuarioNavigation.IdUsuario,
+                        operacion.IdUsuarioNavigation.Email,
+                        operacion.IdUsuarioNavigation.Nombre,
+                        operacion.IdUsuarioNavigation.Activo
+                    }
+            })
+            .FirstOrDefaultAsync();
 
         if (operacion == null)
             return NotFound();
 
-        return operacion;
+        return Ok(operacion);
     }
 
     [HttpPost]
@@ -235,6 +338,40 @@ public class OperacionController : ControllerBase
         await transaction.CommitAsync();
 
         return CreatedAtAction(nameof(GetOperaciones), operacionesCreadas);
+    }
+
+    [HttpPatch("{id}/estado")]
+    public async Task<ActionResult<object>> UpdateEstadoOperacion(int id, UpdateOperacionEstadoDto dto)
+    {
+        if (id <= 0)
+            return BadRequest("El id debe ser mayor a 0.");
+
+        dto.Estado = dto.Estado.Trim();
+
+        if (!EsEstadoOperacionValido(dto.Estado))
+            return BadRequest("El estado de la operacion debe ser En Progreso o Terminado.");
+
+        var operacion = await _context.Operacion
+            .Include(operacion => operacion.IdFormularioNavigation)
+            .FirstOrDefaultAsync(operacion => operacion.IdOperacion == id);
+
+        if (operacion == null)
+            return NotFound();
+
+        operacion.Estado = dto.Estado;
+
+        if (operacion.IdFormularioNavigation != null)
+            operacion.IdFormularioNavigation.Estado = dto.Estado;
+
+        await _context.SaveChangesAsync();
+        await ActualizarEstadoNave(operacion.IdNave);
+
+        return Ok(new
+        {
+            operacion.IdOperacion,
+            operacion.IdNave,
+            operacion.Estado
+        });
     }
 
     private static bool EsEstadoOperacionValido(string estado)
